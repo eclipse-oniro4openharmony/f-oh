@@ -483,6 +483,34 @@
     {
       "name": "browser_load_failed",
       "value": "无法加载此页面"
+    },
+    {
+      "name": "section_qmart",
+      "value": "来自 Qmart"
+    },
+    {
+      "name": "settings_qmart",
+      "value": "Qmart 应用目录"
+    },
+    {
+      "name": "settings_qmart_desc",
+      "value": "同时显示来自 %s 的鸿蒙应用（第三方目录，未经 Oniro 审核）"
+    },
+    {
+      "name": "on",
+      "value": "开"
+    },
+    {
+      "name": "off",
+      "value": "关"
+    },
+    {
+      "name": "trust_qmart",
+      "value": "来自 Qmart 目录"
+    },
+    {
+      "name": "trust_qmart_desc",
+      "value": "第三方应用，未经 Oniro 审核。若安装包签名无法验证，系统会在安装前询问。"
     }
   ]
 }

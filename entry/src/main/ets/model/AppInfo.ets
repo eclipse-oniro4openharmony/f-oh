@@ -25,6 +25,11 @@ export enum AppCategory {
 export const FORMAT_HAP: string = 'hap';
 export const FORMAT_APP: string = 'app';
 
+/** Catalogues an app can come from. */
+export const SOURCE_ONIRO: string = 'oniro';
+// Qmart (mart.qabc.net): a third-party HarmonyOS catalogue, opt-in in Settings.
+export const SOURCE_QMART: string = 'qmart';
+
 /** buildKind of a version the store's CI built from a tagged commit. */
 export const BUILD_FROM_SOURCE: string = 'ci_source';
 
@@ -58,6 +63,10 @@ export class VersionInfo {
  * Instances are treated as immutable: a refresh replaces them.
  */
 export class AppInfo {
+  // SOURCE_ONIRO or SOURCE_QMART.
+  source: string = SOURCE_ONIRO;
+  // The app's id in its source catalogue when it is not the package name (Qmart slug).
+  sourceId: string = '';
   packageName: string = '';
   name: string = '';
   vendor: string = '';
@@ -79,6 +88,10 @@ export class AppInfo {
 
   isGame(): boolean {
     return this.category === AppCategory.GAME;
+  }
+
+  isQmart(): boolean {
+    return this.source === SOURCE_QMART;
   }
 
   isBuiltFromSource(): boolean {

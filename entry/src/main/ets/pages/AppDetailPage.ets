@@ -324,9 +324,20 @@ export struct AppDetailPage {
 
   @Builder
   Trust() {
-    if (this.app.verified || this.app.isBuiltFromSource() || this.app.latest.sha256 !== '') {
+    if (this.app.isQmart() || this.app.verified || this.app.isBuiltFromSource() || this.app.latest.sha256 !== '') {
       this.SectionTitle($r('app.string.detail_trust'))
       Column() {
+        if (this.app.isQmart()) {
+          CardRow({
+            symbol: $r('sys.symbol.info_circle'),
+            symbolColor: $r('app.color.text_secondary'),
+            title: $r('app.string.trust_qmart'),
+            detail: $r('app.string.trust_qmart_desc'),
+            chevron: this.app.sourceUrl !== '',
+            showDivider: this.app.verified || this.app.isBuiltFromSource() || this.app.latest.sha256 !== '',
+            onTap: () => Nav.openWeb(this.app.name, this.app.sourceUrl)
+          })
+        }
         if (this.app.verified) {
           CardRow({
             symbol: $r('sys.symbol.checkmark_circle_fill'),
@@ -381,7 +392,8 @@ export struct AppDetailPage {
       })
       CardRow({
         title: $r('app.string.detail_version'),
-        value: this.app.latest.versionName + ' (' + this.app.latest.versionCode + ')'
+        value: this.app.latest.versionCode > 0 ?
+          this.app.latest.versionName + ' (' + this.app.latest.versionCode + ')' : this.app.latest.versionName
       })
       if (this.appState().installed) {
         CardRow({
@@ -467,7 +479,7 @@ export struct AppDetailPage {
             Divider().strokeWidth(0.5).color($r('app.color.divider')).margin({ left: Space.L })
           }
         }
-      }, (v: VersionInfo) => v.versionCode.toString())
+      }, (v: VersionInfo) => v.versionName + '|' + v.versionCode + '|' + v.downloadUrl)
     }
     .card()
     .margin({ left: Space.GUTTER, right: Space.GUTTER })

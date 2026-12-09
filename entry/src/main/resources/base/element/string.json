@@ -483,6 +483,34 @@
     {
       "name": "browser_load_failed",
       "value": "Couldn't load this page"
+    },
+    {
+      "name": "section_qmart",
+      "value": "On Qmart"
+    },
+    {
+      "name": "settings_qmart",
+      "value": "Qmart catalogue"
+    },
+    {
+      "name": "settings_qmart_desc",
+      "value": "Also list HarmonyOS apps from %s, a third-party catalogue not reviewed by Oniro"
+    },
+    {
+      "name": "on",
+      "value": "On"
+    },
+    {
+      "name": "off",
+      "value": "Off"
+    },
+    {
+      "name": "trust_qmart",
+      "value": "From the Qmart catalogue"
+    },
+    {
+      "name": "trust_qmart_desc",
+      "value": "Third-party listing, not reviewed by Oniro. If the package signature cannot be verified, the system asks before installing it."
     }
   ]
 }

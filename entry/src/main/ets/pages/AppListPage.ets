@@ -37,6 +37,8 @@ export struct AppListPage {
         return $r('app.string.tab_games');
       case ListKind.FROM_SOURCE:
         return $r('app.string.section_source');
+      case ListKind.QMART:
+        return $r('app.string.section_qmart');
       case ListKind.TAG:
         return this.params.tag;
       default:
@@ -52,6 +54,8 @@ export struct AppListPage {
         return catalog.inCategory(AppCategory.GAME, SortMode.POPULAR, '');
       case ListKind.FROM_SOURCE:
         return catalog.builtFromSource(ALL);
+      case ListKind.QMART:
+        return catalog.qmart(ALL);
       case ListKind.TAG:
         return catalog.withTag(this.params.tag, SortMode.POPULAR);
       default:

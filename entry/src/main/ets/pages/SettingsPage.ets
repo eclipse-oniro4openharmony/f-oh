@@ -23,6 +23,9 @@ import { formatBytes } from '../common/Format';
 import { AppContext } from '../common/AppContext';
 import { cacheSize, clearCache } from '../utils/Cache';
 import { installManager } from '../data/InstallManager';
+import { catalog } from '../data/Catalog';
+import { StorePrefs } from '../data/StorePrefs';
+import { QMART_HOST } from '../data/QmartApi';
 
 @Styles
 function card() {
@@ -43,6 +46,7 @@ export function selfVersion(): string {
 export struct SettingsPage {
   @Local cacheBytes: number = 0;
   @Local clearing: boolean = false;
+  @Local qmart: boolean = StorePrefs.qmartEnabled();
   private version: string = selfVersion();
 
   aboutToAppear(): void {
@@ -87,8 +91,15 @@ export struct SettingsPage {
                 title: $r('app.string.settings_website'),
                 value: STORE_HOST,
                 chevron: true,
-                showDivider: false,
                 onTap: () => Nav.openWeb(STORE_HOST, STORE_URL)
+              })
+              CardRow({
+                symbol: $r('sys.symbol.square_grid_2x2'),
+                title: $r('app.string.settings_qmart'),
+                detail: AppContext.str($r('app.string.settings_qmart_desc'), QMART_HOST),
+                value: this.qmart ? $r('app.string.on') : $r('app.string.off'),
+                showDivider: false,
+                onTap: () => this.toggleQmart()
               })
             }
             .card()
@@ -118,6 +129,17 @@ export struct SettingsPage {
     }
     .hideTitleBar(true)
     .backgroundColor($r('app.color.bg'))
+  }
+
+  toggleQmart(): void {
+    this.qmart = !this.qmart;
+    StorePrefs.setQmartEnabled(this.qmart);
+    // Refetch so the Qmart apps appear or go now, not on the next launch.
+    catalog.load(true).then((ok: boolean) => {
+      if (!ok) {
+        AppContext.toast($r('app.string.network_error'));
+      }
+    });
   }
 
   confirmClear(): void {

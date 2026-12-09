@@ -89,7 +89,7 @@ interface ApiAppDetailResponse {
   data: ApiAppDetail;
 }
 
-async function fetchJson(url: string): Promise<string> {
+export async function fetchJson(url: string): Promise<string> {
   const httpRequest: http.HttpRequest = http.createHttp();
   try {
     const resp: http.HttpResponse = await httpRequest.request(url, {

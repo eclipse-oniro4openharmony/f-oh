@@ -34,7 +34,8 @@ export enum ListKind {
   RECENT = 1,
   GAMES = 2,
   FROM_SOURCE = 3,
-  TAG = 4
+  TAG = 4,
+  QMART = 5
 }
 
 export class ListParams {

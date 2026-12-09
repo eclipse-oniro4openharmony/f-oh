@@ -15,8 +15,10 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 import { hilog } from '@kit.PerformanceAnalysisKit';
-import { AppInfo } from '../model/AppInfo';
+import { AppInfo, SOURCE_ONIRO } from '../model/AppInfo';
 import { fetchAppDetail, fetchCatalog } from './StoreApi';
+import { fetchQmartCatalog, fetchQmartDetail } from './QmartApi';
+import { StorePrefs } from './StorePrefs';
 import { installManager } from './InstallManager';
 import { normalize } from '../common/Format';
 
@@ -52,10 +54,45 @@ function sortApps(apps: AppInfo[], mode: SortMode): AppInfo[] {
   return out;
 }
 
+function onlyOniro(apps: AppInfo[]): AppInfo[] {
+  return apps.filter((a: AppInfo) => a.source === SOURCE_ONIRO);
+}
+
 /**
- * The whole store catalogue, fetched once and shared by every screen. It is
- * small (tens of apps), so filtering, sorting and search run on the device
- * and stay instant and consistent across tabs.
+ * Oniro apps first; a Qmart app is dropped when the Oniro store lists the
+ * same bundle, so each package has one listing and one install source.
+ */
+function merge(oniro: AppInfo[], qmart: AppInfo[]): AppInfo[] {
+  const seen: Set<string> = new Set<string>(oniro.map((a: AppInfo) => a.packageName));
+  const out: AppInfo[] = oniro.slice();
+  qmart.forEach((a: AppInfo) => {
+    if (!seen.has(a.packageName)) {
+      seen.add(a.packageName);
+      out.push(a);
+    }
+  });
+  return out;
+}
+
+async function fetchQmartOrNothing(): Promise<AppInfo[]> {
+  if (!StorePrefs.qmartEnabled()) {
+    return [];
+  }
+  try {
+    return await fetchQmartCatalog();
+  } catch (err) {
+    // The Oniro catalogue is still worth showing.
+    hilog.warn(0x0000, TAG, 'qmart catalog load failed: %{public}s', (err as Error).message);
+    return [];
+  }
+}
+
+/**
+ * The whole store catalogue, fetched once and shared by every screen: the
+ * Oniro catalogue, plus the Qmart one when enabled in Settings. Filtering,
+ * sorting and search run on the device and stay instant and consistent
+ * across tabs. The curated sections and categories show Oniro apps only;
+ * Qmart apps have their own section, and search covers both.
  */
 @ObservedV2
 export class Catalog {
@@ -83,7 +120,8 @@ export class Catalog {
       this.state = LoadState.LOADING;
     }
     try {
-      const apps: AppInfo[] = await fetchCatalog();
+      const results: AppInfo[][] = await Promise.all([fetchCatalog(), fetchQmartOrNothing()]);
+      const apps: AppInfo[] = merge(results[0], results[1]);
       // Install state first (never rejects): shown before it, installed apps would read "Get".
       await installManager.sync(apps);
       this.details.clear();
@@ -105,17 +143,27 @@ export class Catalog {
   }
 
   inCategory(category: string, sort: SortMode, tag: string): AppInfo[] {
-    const apps: AppInfo[] = this.apps.filter((a: AppInfo) =>
+    const apps: AppInfo[] = onlyOniro(this.apps).filter((a: AppInfo) =>
     a.category === category && (tag === '' || a.tags.indexOf(tag) >= 0));
     return sortApps(apps, sort);
   }
 
   popular(limit: number): AppInfo[] {
-    return sortApps(this.apps, SortMode.POPULAR).slice(0, limit);
+    return sortApps(onlyOniro(this.apps), SortMode.POPULAR).slice(0, limit);
   }
 
   recent(limit: number): AppInfo[] {
-    return sortApps(this.apps, SortMode.RECENT).slice(0, limit);
+    return sortApps(onlyOniro(this.apps), SortMode.RECENT).slice(0, limit);
+  }
+
+  /** Apps from the Qmart catalogue, most recently updated first (empty when it is off). */
+  qmart(limit: number): AppInfo[] {
+    return sortApps(this.apps.filter((a: AppInfo) => a.isQmart()), SortMode.RECENT).slice(0, limit);
+  }
+
+  /** Apps counted in the store's headline ("N apps"): the Oniro catalogue. */
+  oniroCount(): number {
+    return onlyOniro(this.apps).length;
   }
 
   games(limit: number): AppInfo[] {
@@ -133,7 +181,7 @@ export class Catalog {
   /** Tags used by at least `minApps` apps (of `category`, or all when ''), most used first. */
   tags(category: string, minApps: number): TagCount[] {
     const counts: Map<string, number> = new Map<string, number>();
-    this.apps.forEach((a: AppInfo) => {
+    onlyOniro(this.apps).forEach((a: AppInfo) => {
       if (category !== '' && a.category !== category) {
         return;
       }
@@ -194,8 +242,10 @@ export class Catalog {
     if (cached !== undefined) {
       return cached;
     }
-    const rank: number = this.find(packageName)?.recentRank ?? 0;
-    const info: AppInfo = await fetchAppDetail(packageName, rank);
+    const summary: AppInfo | undefined = this.find(packageName);
+    const rank: number = summary?.recentRank ?? 0;
+    const info: AppInfo = summary !== undefined && summary.isQmart() ?
+      await fetchQmartDetail(summary) : await fetchAppDetail(packageName, rank);
     this.details.set(packageName, info);
     return info;
   }

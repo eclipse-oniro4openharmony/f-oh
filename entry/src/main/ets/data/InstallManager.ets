@@ -21,6 +21,7 @@ import { BusinessError, request } from '@kit.BasicServicesKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { AppInfo, VersionInfo } from '../model/AppInfo';
 import { AppContext } from '../common/AppContext';
+import { fetchQmartDetail } from './QmartApi';
 import {
   InstallPlan,
   packagePath,
@@ -231,7 +232,8 @@ export class InstallManager {
     if (s.isBusy() || s.phase === Phase.UNKNOWN) {
       return;
     }
-    if (!app.latest.downloadUrl) {
+    // A Qmart listing names its package only in the app's detail, fetched when installing.
+    if (!app.latest.downloadUrl && !app.isQmart()) {
       AppContext.toast($r('app.string.download_link_invalid'));
       return;
     }
@@ -296,17 +298,25 @@ export class InstallManager {
   private async installOne(app: AppInfo): Promise<void> {
     const s: AppState = this.stateOf(app.packageName);
     const wasInstalled: boolean = s.installed;
-    const v: VersionInfo = app.latest;
-    const path: string = packagePath(AppContext.filesDir, app.packageName, v.versionName, v.format);
+    let v: VersionInfo = app.latest;
+    let path: string = '';
     let workDir: string = '';
     try {
       s.phase = Phase.DOWNLOADING;
       s.progress = -1;
+      if (!v.downloadUrl && app.isQmart()) {
+        v = (await fetchQmartDetail(app)).latest;
+      }
+      if (!v.downloadUrl) {
+        AppContext.toast($r('app.string.download_link_invalid'));
+        return;
+      }
+      path = packagePath(AppContext.filesDir, app.packageName, v.versionName, v.format);
       // A package left by an interrupted attempt is reused only if it verifies.
       const cachedOk: boolean = fs.accessSync(path) && await verifyPackage(path, v.sha256);
       if (!cachedOk) {
         discard(path);
-        const completed: boolean = await this.download(app, path, s);
+        const completed: boolean = await this.download(app, v.downloadUrl, path, s);
         if (!completed) {
           AppContext.toast($r('app.string.toast_download_cancelled'));
           return;
@@ -346,7 +356,9 @@ export class InstallManager {
       // broken file must not be picked up by the next attempt. Only an attempt
       // cut short by the process dying leaves one behind, and that is verified
       // before reuse.
-      discard(path);
+      if (path !== '') {
+        discard(path);
+      }
       removeDir(workDir);
       this.cancelRequested.delete(app.packageName);
       await this.settle(app);
@@ -354,7 +366,7 @@ export class InstallManager {
   }
 
   /** Resolves true when the download completed, false when it was cancelled. */
-  private download(app: AppInfo, path: string, s: AppState): Promise<boolean> {
+  private download(app: AppInfo, url: string, path: string, s: AppState): Promise<boolean> {
     const ctx: common.UIAbilityContext | undefined = AppContext.ability;
     if (ctx === undefined) {
       return Promise.reject(new Error('no ability context'));
@@ -379,7 +391,7 @@ export class InstallManager {
       };
       this.cancelHooks.set(app.packageName, () => finish(false));
       try {
-        request.downloadFile(ctx, { url: app.latest.downloadUrl, filePath: path }).then((task: request.DownloadTask) => {
+        request.downloadFile(ctx, { url: url, filePath: path }).then((task: request.DownloadTask) => {
           if (settled) {
             // Cancelled before the task existed.
             task.delete().catch(() => {

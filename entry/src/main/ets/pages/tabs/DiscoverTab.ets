@@ -126,8 +126,8 @@ export struct DiscoverTab {
           .fontWeight(FontWeight.Bold)
           .fontColor($r('app.color.on_hero'))
           .margin({ top: Space.S })
-        if (catalog.apps.length > 0) {
-          Text(AppContext.plural($r('app.plural.hero_subtitle'), catalog.apps.length))
+        if (catalog.oniroCount() > 0) {
+          Text(AppContext.plural($r('app.plural.hero_subtitle'), catalog.oniroCount()))
             .fontSize(FontSize.BODY)
             .fontColor($r('app.color.on_hero_secondary'))
         }
@@ -215,6 +215,7 @@ export struct DiscoverTab {
       this.Carousel($r('app.string.section_recent'), ListKind.RECENT)
       this.Carousel($r('app.string.section_games'), ListKind.GAMES)
       this.Carousel($r('app.string.section_source'), ListKind.FROM_SOURCE)
+      this.Carousel($r('app.string.section_qmart'), ListKind.QMART)
 
       if (catalog.tags('', 2).length > 0) {
         SectionHeader({ title: $r('app.string.section_tags'), showAll: false })
@@ -236,6 +237,9 @@ export struct DiscoverTab {
     }
     if (kind === ListKind.FROM_SOURCE) {
       return catalog.builtFromSource(CAROUSEL_LIMIT);
+    }
+    if (kind === ListKind.QMART) {
+      return catalog.qmart(CAROUSEL_LIMIT);
     }
     return catalog.recent(CAROUSEL_LIMIT);
   }

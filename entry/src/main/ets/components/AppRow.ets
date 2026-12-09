@@ -92,12 +92,20 @@ export struct AppRow {
   }
 
   detailLine(s: AppState): string {
-    const size: string = formatBytes(this.app.latest.fileSize);
+    // Qmart's list carries no size: it is known only once the app's detail is loaded.
+    const size: string = this.app.latest.fileSize > 0 ? formatBytes(this.app.latest.fileSize) : '';
     if (this.showVersionChange && s.installedVersionName !== '') {
-      return s.installedVersionName + ' → ' + this.app.latest.versionName + '  ·  ' + size;
+      const change: string = s.installedVersionName + ' → ' + this.app.latest.versionName;
+      return size !== '' ? change + '  ·  ' + size : change;
     }
-    const tag: string = this.app.tags.length > 0 ? this.app.tags[0] + '  ·  ' : '';
-    return tag + size;
+    const parts: string[] = [];
+    if (this.app.tags.length > 0) {
+      parts.push(this.app.tags[0]);
+    }
+    if (size !== '') {
+      parts.push(size);
+    }
+    return parts.join('  ·  ');
   }
 }
 
