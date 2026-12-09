@@ -2,8 +2,8 @@
   "app": {
     "bundleName": "org.oniroproject.oniro_appstore",
     "vendor": "oniroproject",
-    "versionCode": 1000016,
-    "versionName": "1.4.2",
+    "versionCode": 1000017,
+    "versionName": "1.5.0",
     "icon": "$media:layered_image",
     "label": "$string:app_name"
   }
