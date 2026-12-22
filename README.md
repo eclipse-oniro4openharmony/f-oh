@@ -1,130 +1,82 @@
-# F-OH
+# Oniro App Store
 
-<img src="entry/src/main/resources/base/media/store_icon.png" width="128px" />
+<img src="entry/src/main/resources/base/media/store_icon.png" width="128" alt="Oniro App Store icon" />
 
-## Project Introduction
+The Oniro App Store is the on-device app store for [Oniro](https://oniroproject.org/) and OpenHarmony. Use it to browse, install and update apps from the catalogue at [store.iparo.app](https://store.iparo.app).
 
-> For technical consultation, please go here：[About Author](https://kaihongpai.feishu.cn/wiki/CqWLwJRadibxztkrIWZcogWxnXd)
+This repository contains the store client, a native ArkTS app. It began as a fork of F-OH, which is where the repository name comes from.
 
-F-OH is an application center for the Oniro and OpenHarmony platform, and provides download and installation support
+## Screenshots
 
-The original intention of creating F-OH, both in terms of name and vision, was inspired by [F-Droid](https://f-droid.org). Perhaps OpenHarmony carries too much of everyone's expectations for domestic operating systems and ecosystems. Let us take practical actions to jointly maintain and drive F-OH through the open source community to fulfill its mission!
+<p>
+  <img src="screenshot/01.PNG" width="200" alt="Discover tab with popular and recently updated apps" />
+  <img src="screenshot/03.PNG" width="200" alt="App page with downloads, size, version and description" />
+  <img src="screenshot/05.PNG" width="200" alt="Library tab with available updates and installed apps" />
+  <img src="screenshot/06.PNG" width="200" alt="Search results" />
+</p>
 
-In fact, the author thought of giving him a Chinese name called "自由开鸿", which fits the meaning of F-OH very well, but maybe the author am too persistent and obsessed with the original idea, and he don't want to change it for the time being.
+## Features
 
-[Open source repository](https://github.com/eclipse-oniro4openharmony/f-oh/tree/oniro)
+- **Discover**: popular, recently updated and built-from-source apps, games, and browsing by tag.
+- **Search** by name, developer or tag.
+- **Library**: the store apps installed on the device, with single updates or *Update all*.
+- **Install queue** with download progress and cancel. It installs both `.hap` packages and `.app` bundles.
+- **App pages** with version history, a link to the source code, and trust details: verified developer, and the commit an app was built from.
+- **Checksum verification**: packages from the Oniro catalogue are checked against the SHA-256 published by the store before they are installed.
+- **Qmart catalogue** (optional, off by default): also lists HarmonyOS apps from Qmart, a third-party catalogue that Oniro does not review. Turn it on in Settings.
+- Light and dark mode, in English and Simplified Chinese.
 
-[Open source community](https://github.com/orgs/eclipse-oniro4openharmony/repositories)
+## Install
 
-### Series Projects
+The store needs OpenHarmony 6.1 (API 23) or later. Download the `.hap` from the [latest release](https://github.com/eclipse-oniro4openharmony/f-oh/releases/latest) and install it with `hdc`:
 
-- [F-OH Data](https://github.com/eclipse-oniro4openharmony/f-oh-data) `Metadata for all applications on F-OH`
-- [F-OH Server](F-OH-Server.md) `F-OH Server，Providing interface services、Platform management, etc. (to be developed）`
-- [F-OH Website](F-OH-Web.md) `F-OH website, including documents, blogs, featured applications, etc. (to be developed)`
+```sh
+hdc install <file>.hap
+```
 
-### Derivative Projects
+After that, the store lists its own updates in the Library tab.
 
-- [F-OH Web](https://gitee.com/ohos-dev/F-OH-Web)
-`The front-end and back-end integrated F-OH Web version is implemented using Bootstrap + Flask, and provides interface, application upload and management functions. It is currently mainly maintained by @myyauyau`
-- [F-OH PWA](https://gitee.com/ohos-dev/F-OH-PWA) `A third-party PWA version of F-OH, and provides a Tauri-based client, currently maintained by @Jesse205`
+## Publish your app
 
-## ~~Submit Applications~~
+Apps reach the store in one of two ways:
 
->F-OH only includes free and open source software. "Free software must be open source, but open source software is not necessarily free. Some open source licenses are too harsh on users, so they are not listed as free software." Quoting the answer written by Richard Stallman, founder of Free GNU and FSF: [Why does open source miss the point of free software?](https://www.gnu.org/philosophy/open-source-misses-the-point.zh-cn.html)
+- **From GitHub Actions**: add the [Oniro App Store workflow](https://github.com/eclipse-oniro4openharmony/oniro-app-store-actions) to your repository. Pushing a version tag then builds and publishes the app, and the listing gets the *Built from source* badge.
+- **By upload**: sign in with GitHub at [store.iparo.app](https://store.iparo.app) and upload a `.hap` or `.app`.
 
-> In the early stages of development, in order to minimize the investment costs of backend development and servers, we temporarily used our own Git service to collaborate and manage the application metadata.
+## Build from source
 
-- [F-OH Data](https://github.com/eclipse-oniro4openharmony/f-oh-data)
-- ~~This is where the metadata of all F-OH applications is stored. Developers can submit their own applications here.~~
-- ~~Open this repository link and follow the instructions to submit your application (very simple)~~
+You need:
 
-## Functionaility List
+- the [`oniro-app`](https://www.npmjs.com/package/@oniroproject/oniro-app) CLI and Java
+- the OpenHarmony command-line tools (`oniro-app cmdtools install`)
+- the OpenHarmony 6.1 **full** SDK (API 23)
 
-Client
-- [x] Home page layout
-- [x] App games (list and status synchronization)
-- [x] App operations (download, install, open)
-- [x] Settings page
-- [x] About page
-- [x] App updates
-- [x] Adapt to immersive status bar and navigation bar
-- [x] Clear cache
-- [x] App details (simple implementation, jump to open source repository)
-- [x] App details (complete implementation)
-- [x] Enrich home page (popular, recently updated, games, built from source, tags)
-- [x] App search
-- [x] Download management (progress, cancel, install queue, Update all)
-- [x] App management (library of installed apps, uninstall)
-- [x] Dark mode
-- [ ] App metadata source management
+The public SDK is not enough, because the store uses system APIs such as `@ohos.bundle.installer`. The release workflow, [`oniro-store.yml`](.github/workflows/oniro-store.yml), has the URL and SHA-256 of the full SDK it builds with. Download that archive and install it:
 
-Server
+```sh
+oniro-app sdk install --from-archive <archive>.tar.gz
+```
 
-- [x] Simple application metadata source
-- [ ] Complete backend management system
+Then sign, build and run the app from the root of this repository:
 
-## Development Environment
+```sh
+oniro-app sign --apl system_core
+oniro-app build
+oniro-app app install
+oniro-app app launch
+```
 
-- DevEco Studio 4.1 Release
-- SDK API11 4.1 Release (Full-SDK)
+The store needs the `system_core` level for the `ohos.permission.INSTALL_BUNDLE` permission. `oniro-app sign` writes local signing settings to `build-profile.json5`; do not commit them.
 
-## Compatibility Testing
+To use another store server, change `STORE_HOST` and `STORE_URL` in [`Theme.ets`](entry/src/main/ets/common/Theme.ets). The server API is documented at [store.iparo.app/docs](https://store.iparo.app/docs).
 
-- We tested it on OpenHarmony developer phone based on OpenHarmony 4.1 Release
-- There is no standard system development board, so the horizontal screen, resolution and other issues cannot be debugged and optimized for the time being.
+## Release
 
-## Deployment Tutorial
+1. Increase `versionCode` and set `versionName` in [`AppScope/app.json5`](AppScope/app.json5), then merge the change into the `oniro` branch.
+2. Tag that commit with the version and push the tag, for example `git tag -a v1.2.3 -m "Release 1.2.3" && git push origin v1.2.3`.
 
-- Pull the [F-OH Data](https://github.com/eclipse-oniro4openharmony/f-oh-data) repository to your local computer, enter this directory, and start a static resource server
-- Modify the client source code `entry/src/main/ets/data/DataSource.ets` line 24 `ds_server` to point to your static resource server address
-- Recompile
+The workflow builds and signs the app, creates the GitHub release and submits the version to the store. It goes live once a store admin approves it.
 
-## Screenshot preview
+## License
 
-<img src="screenshot/01.PNG" width="300px" />
-<img src="screenshot/02.PNG" width="300px" />
-<img src="screenshot/03.PNG" width="300px" />
-<img src="screenshot/04.PNG" width="300px" />
-<img src="screenshot/05.PNG" width="300px" />
-<img src="screenshot/06.PNG" width="300px" />
-
-## Video Demonstration
-
-- [F-OH: OpenHarmony free and open source software application market is finally born ~ unprecedented ~](https://www.bilibili.com/video/BV1dM411N7CG)
-- [F-OH OpenHarmony App Market V1.1: Updated apps, immersive status bar, new icons](https://www.bilibili.com/video/BV1ig4y1u7dD)
-- [F-OH OpenHarmony App Market V1.2: built-in browser, clear cache, lots of updates and compatibility optimizations](https://www.bilibili.com/video/BV1LP411S79y)
-- [F-OH OpenHarmony App Market V1.3: Added app details, you can view developer information and more](https://www.bilibili.com/video/BV1Th4y1Z7sm)
-
-## License Statement
-
-- This project is open source under the GPLv3 license. You can download it under the terms of the Free Software Foundation[GNU General Public License](https://www.gnu.org/licenses/gpl.html)'s term to make modification and/or redistribution.
-- Bottom icon source: https://gitee.com/openharmony/applications_app_samples
-- Other icons from: https://www.flaticon.com/packs/basic-user-interface-147
-
-## Sponsorship
-
-- The author is an independent developer, F-OH and some open source projects are his hobbies
-- ~~F-OH's metadata server is currently self-purchased and self-built, with low configuration and unstable~~
-- ~~Your sponsorship support will be the driving force of F-OH's operation! (Not limited to development boards, servers, etc.)~~
-- ~~For sponsorship, please contact us privately or scan the QR code below (please note "F-OH" for the sponsorship fee or send me a private message so that it can be counted in the sponsorship list below）~~
-
-<img src="screenshot/wx+zfb.png" height="300px" />
-
-## Sponsorship List
-
-| Index  | Sponsors                                          | Sponsorship Type | Sponsored content              | Sponsorship time       |
-|-----|----------------------------------------------|------|-------------------|------------|
-| 1   | A*y                                          | cost   | ￥6.66             | 2023-06-21 |
-| 2   | A*J                                          | cost   | ￥10               | 2023-07-07 |
-| 3   | *阳                                           | cost   | ￥100              | 2023-08-08 |
-| 4   | 原*y                                          | cost   | ￥23.33            | 2023-08-15 |
-| 5   | [鸿蒙坚果派](https://space.bilibili.com/480883651) | device   | Development board WuyiFH SEEK100 | 2023-08-19 |
-| 6   | [深圳晶凌达](http://szjld.net)                    | device   | Development board JLD-A08       | 2023-08-25 |
-| 7   | l*n                                          | cost   | ￥8.88             | 2023-08-27 |
-| 8   | *凯                                        | cost   | ￥6.66             | 2023-09-01 |
-| 9   | 乌拉大喵喵                                        | cost   | ￥50                | 2023-09-04 |
-| 10  | *具                                           | cost   | ￥10                | 2023-09-16 |
-| 11  | *拉                                           | cost   | ￥10                | 2023-10-24 |
-| 12  | *鸣                                           | cost   | ￥6.66              | 2023-11-18 |
-| 13  | *G                                           | cost   | ￥9.99              | 2023-11-28 |
-| 14  | k*m                                           | cost   | ￥10              | 2023-12-17 |
+The Oniro App Store is free software under the [GNU General Public License v3.0](LICENSE).
