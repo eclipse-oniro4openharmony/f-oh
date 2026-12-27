@@ -511,6 +511,26 @@
     {
       "name": "trust_qmart_desc",
       "value": "Third-party listing, not reviewed by Oniro. If the package signature cannot be verified, the system asks before installing it."
+    },
+    {
+      "name": "watch_title",
+      "value": "Oniro Apps"
+    },
+    {
+      "name": "watch_empty_title",
+      "value": "No watch apps yet"
+    },
+    {
+      "name": "watch_empty_body",
+      "value": "Apps for watches show up here as developers publish them."
+    },
+    {
+      "name": "watch_updates",
+      "value": "Update all (%d)"
+    },
+    {
+      "name": "watch_search",
+      "value": "Search"
     }
   ]
 }

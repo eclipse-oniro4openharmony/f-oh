@@ -17,6 +17,7 @@
  */
 import { http } from '@kit.NetworkKit';
 import { AppInfo, FORMAT_HAP, VersionInfo } from '../model/AppInfo';
+import { Device } from '../common/Device';
 import { STORE_URL } from '../common/Theme';
 
 // Oniro App Store backend (OpenAPI docs: https://store.iparo.app/docs)
@@ -48,6 +49,7 @@ interface ApiVersion {
   sha256?: string;
   downloadUrl?: string;
   buildKind?: string;
+  deviceTypes?: string[] | null;
   // Detail endpoint only.
   releaseTime?: string;
   downloadCount?: number;
@@ -120,6 +122,7 @@ function toVersion(v: ApiVersion, packageName: string): VersionInfo {
   // when the request arrives, which may no longer match the hash listed here.
   out.downloadUrl = v.downloadUrl ?? (API_APPS + '/' + packageName + '/download');
   out.buildKind = v.buildKind ?? '';
+  out.deviceTypes = v.deviceTypes ?? [];
   out.releaseTime = v.releaseTime ?? '';
   out.downloadCount = v.downloadCount ?? 0;
   const p: ApiProvenance | null | undefined = v.provenance;
@@ -149,24 +152,34 @@ function toAppInfo(item: ApiAppSummary, rank: number): AppInfo {
   return info;
 }
 
-/** Every app in the catalogue, most recently updated first (pages through the list). */
+/**
+ * Every app in the catalogue for this device, most recently updated first
+ * (pages through the list). The store picks the newest version made for the
+ * device; an older server ignores the filter, so it is applied here as well.
+ */
 export async function fetchCatalog(): Promise<AppInfo[]> {
   const all: AppInfo[] = [];
   let page: number = 1;
   let total: number = 0;
+  let received: number = 0;
+  const device: string = Device.storeFilter();
+  const filter: string = device !== '' ? '&deviceType=' + device : '';
   do {
-    const text: string = await fetchJson(API_APPS + '?sort=recent&page=' + page + '&pageSize=' + PAGE_SIZE);
+    const text: string = await fetchJson(API_APPS + '?sort=recent&page=' + page + '&pageSize=' + PAGE_SIZE + filter);
     const resp: ApiAppListResponse = JSON.parse(text) as ApiAppListResponse;
     if (resp.data.length === 0) {
       // Guards against a total that disagrees with the data.
       break;
     }
     resp.data.forEach((item: ApiAppSummary) => {
-      all.push(toAppInfo(item, all.length));
+      const app: AppInfo = toAppInfo(item, received++);
+      if (Device.offers(app.latest.deviceTypes)) {
+        all.push(app);
+      }
     });
     total = resp.meta.total;
     page++;
-  } while (all.length < total);
+  } while (received < total);
   return all;
 }
 
@@ -180,9 +193,9 @@ export async function fetchAppDetail(packageName: string, rank: number): Promise
   info.sourceUrl = detail.sourceUrl ?? '';
   info.releaseTime = detail.releaseTime ?? '';
   info.versions = (detail.versions ?? []).map((v: ApiVersion) => toVersion(v, detail.packageName));
-  // The latest version carries provenance only in the versions list.
-  const latest: VersionInfo | undefined =
-    info.versions.find((v: VersionInfo) => v.versionCode === info.latest.versionCode);
+  // The newest version for this device; only the versions list carries provenance.
+  const latest: VersionInfo | undefined = info.versions.find((v: VersionInfo) => Device.offers(v.deviceTypes)) ??
+  info.versions.find((v: VersionInfo) => v.versionCode === info.latest.versionCode);
   if (latest !== undefined) {
     info.latest = latest;
   }

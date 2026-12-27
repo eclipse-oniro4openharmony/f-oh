@@ -40,6 +40,8 @@ export class VersionInfo {
   minApi: number = 0;
   targetApi: number = 0;
   fileSize: number = 0;
+  // Devices the package is for ('default', 'wearable', ...); empty when the store does not say.
+  deviceTypes: string[] = [];
   // FORMAT_HAP or FORMAT_APP
   format: string = FORMAT_HAP;
   // SHA-256 (lowercase hex) of the exact bytes served; '' when the server

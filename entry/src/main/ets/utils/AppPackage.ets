@@ -1,4 +1,5 @@
 // 应用安装包处理：.hap 为单个模块，.app 为模块压缩包（bundle）
+import { Device } from '../common/Device';
 import fs from '@ohos.file.fs';
 import { BusinessError, deviceInfo, zlib } from '@kit.BasicServicesKit';
 import { cryptoFramework } from '@kit.CryptoArchitectureKit';
@@ -146,22 +147,6 @@ function baseName(fileName: string): string {
 }
 
 /**
- * Whether a module built for these device types runs on this device.
- * 'default' is the generic phone-shaped device type, which OpenHarmony reports
- * as either 'default' or 'phone' depending on the build, so the two match.
- */
-function runsOnThisDevice(deviceTypes: string[]): boolean {
-  const own: string = deviceInfo.deviceType;
-  if (deviceTypes.indexOf(own) >= 0) {
-    return true;
-  }
-  if (own === 'default' || own === 'phone') {
-    return deviceTypes.indexOf('default') >= 0 || deviceTypes.indexOf('phone') >= 0;
-  }
-  return false;
-}
-
-/**
  * The pack.info entry describing a module file. A packing tool keeps the file
  * name it was handed, which is usually the package name but can carry a suffix
  * (mobile-default-signed.hap for package mobile-default), so the longest
@@ -249,7 +234,7 @@ export async function planInstall(pkgPath: string, format: string, workDir: stri
       return;
     }
     described++;
-    if (runsOnThisDevice(pkg.deviceType ?? [])) {
+    if (Device.runs(pkg.deviceType ?? [])) {
       selected.push(fileName);
     }
   });

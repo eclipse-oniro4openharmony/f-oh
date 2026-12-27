@@ -24,6 +24,7 @@ This repository contains the store client, a native ArkTS app. It began as a for
 - **App pages** with version history, a link to the source code, and trust details: verified developer, and the commit an app was built from.
 - **Checksum verification**: packages from the Oniro catalogue are checked against the SHA-256 published by the store before they are installed.
 - **Qmart catalogue** (optional, off by default): also lists HarmonyOS apps from Qmart, a third-party catalogue that Oniro does not review. Turn it on in Settings.
+- **On watches**: one list of the apps made for watches, with search, install, updates and uninstall, laid out for small round and square screens. Phones list only the apps made for phones.
 - Light and dark mode, in English and Simplified Chinese.
 
 ## Install

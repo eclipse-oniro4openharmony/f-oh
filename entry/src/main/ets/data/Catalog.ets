@@ -20,6 +20,7 @@ import { fetchAppDetail, fetchCatalog } from './StoreApi';
 import { fetchQmartCatalog, fetchQmartDetail } from './QmartApi';
 import { StorePrefs } from './StorePrefs';
 import { installManager } from './InstallManager';
+import { Device } from '../common/Device';
 import { normalize } from '../common/Format';
 
 const TAG: string = 'Catalog';
@@ -75,7 +76,8 @@ function merge(oniro: AppInfo[], qmart: AppInfo[]): AppInfo[] {
 }
 
 async function fetchQmartOrNothing(): Promise<AppInfo[]> {
-  if (!StorePrefs.qmartEnabled()) {
+  // Qmart does not say which of its apps are for watches.
+  if (Device.isWatch() || !StorePrefs.qmartEnabled()) {
     return [];
   }
   try {
@@ -154,6 +156,11 @@ export class Catalog {
 
   recent(limit: number): AppInfo[] {
     return sortApps(onlyOniro(this.apps), SortMode.RECENT).slice(0, limit);
+  }
+
+  /** Every listed app, most recently updated first (the watch has one list, without sections). */
+  recentAll(): AppInfo[] {
+    return sortApps(this.apps, SortMode.RECENT);
   }
 
   /** Apps from the Qmart catalogue, most recently updated first (empty when it is off). */

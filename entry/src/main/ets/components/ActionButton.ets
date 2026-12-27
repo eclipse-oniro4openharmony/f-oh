@@ -61,9 +61,11 @@ export struct ActionButton {
   @Param @Require app: AppInfo;
   @Param @Require appState: AppState;
   @Param wide: boolean = false;
+  // Full width with a single action, for the small screen of a watch.
+  @Param watch: boolean = false;
 
   build() {
-    if (this.wide) {
+    if (this.wide || this.watch) {
       this.Wide()
     } else {
       this.Compact()
@@ -167,7 +169,7 @@ export struct ActionButton {
             .fontWeight(FontWeight.Medium)
             .fontColor($r('app.color.text_primary'))
             .layoutWeight(1)
-          if (this.appState.phase === Phase.DOWNLOADING && this.appState.progress >= 0) {
+          if (!this.watch && this.appState.phase === Phase.DOWNLOADING && this.appState.progress >= 0) {
             Text(this.progressDetail())
               .fontSize(FontSize.CAPTION)
               .fontColor($r('app.color.text_secondary'))
@@ -234,7 +236,9 @@ export struct ActionButton {
         .onClick(() => installManager.primary(this.app))
 
       // Secondary: Open next to Update; Uninstall next to Open.
-      if (this.appState.phase === Phase.UPDATABLE && !installManager.isSelf(this.app.packageName)) {
+      if (this.watch) {
+        // The watch page has its own Uninstall button, further down.
+      } else if (this.appState.phase === Phase.UPDATABLE && !installManager.isSelf(this.app.packageName)) {
         Button($r('app.string.action_open'), { type: ButtonType.Capsule, stateEffect: true })
           .layoutWeight(1)
           .height(WIDE_HEIGHT)

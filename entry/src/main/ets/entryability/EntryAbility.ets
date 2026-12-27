@@ -20,6 +20,7 @@ import { window } from '@kit.ArkUI';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { applySystemBars } from '../utils/WindowStageUtil';
 import { AppContext } from '../common/AppContext';
+import { Device } from '../common/Device';
 
 export default class EntryAbility extends UIAbility {
   private windowStage: window.WindowStage | undefined = undefined;
@@ -30,7 +31,7 @@ export default class EntryAbility extends UIAbility {
     AppContext.filesDir = this.context.filesDir;
     this.applyTheme(this.context.config.colorMode);
 
-    windowStage.loadContent('pages/Index', (err) => {
+    windowStage.loadContent(Device.isWatch() ? 'pages/WatchIndex' : 'pages/Index', (err) => {
       if (err.code) {
         hilog.error(0x0000, 'EntryAbility', 'Failed to load the content: %{public}s', JSON.stringify(err));
         return;
@@ -49,7 +50,8 @@ export default class EntryAbility extends UIAbility {
   }
 
   private applyTheme(colorMode: ConfigurationConstant.ColorMode | undefined): void {
-    if (this.windowStage !== undefined) {
+    // Watches have no system bars.
+    if (this.windowStage !== undefined && !Device.isWatch()) {
       applySystemBars(this.windowStage, this.context, colorMode, $r('app.color.bg').id, $r('app.color.tab_bar').id);
     }
   }
